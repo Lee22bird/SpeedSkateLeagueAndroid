@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +41,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.speedskateleague.android.network.ChildDto
 import com.speedskateleague.android.network.ChildEditRequest
 import com.speedskateleague.android.network.PreferredEventsDto
-import com.speedskateleague.android.ui.coach.coachFieldColors
+import com.speedskateleague.android.ui.common.GenderSelector
+import com.speedskateleague.android.ui.common.PreferredEventsEditor
+import com.speedskateleague.android.ui.common.SkaterTextField
 import com.speedskateleague.android.ui.theme.SslBackground
 import com.speedskateleague.android.ui.theme.SslColors
 import com.speedskateleague.android.ui.theme.SslPrimaryButton
@@ -203,23 +204,6 @@ private fun DuesBadge(status: String) {
 
 // ── Editor ───────────────────────────────────────────────────────────────────
 
-private data class EventToggle(
-    val label: String,
-    val get: (PreferredEventsDto) -> Boolean,
-    val set: (PreferredEventsDto, Boolean) -> PreferredEventsDto,
-)
-
-private val EVENT_TOGGLES = listOf(
-    EventToggle("Challenge Up", { it.challengeUp }, { e, v -> e.copy(challengeUp = v) }),
-    EventToggle("Novice", { it.novice }, { e, v -> e.copy(novice = v) }),
-    EventToggle("Elite", { it.elite }, { e, v -> e.copy(elite = v) }),
-    EventToggle("Open", { it.open }, { e, v -> e.copy(open = v) }),
-    EventToggle("Quad", { it.quad }, { e, v -> e.copy(quad = v) }),
-    EventToggle("Relays", { it.relays }, { e, v -> e.copy(relays = v) }),
-    EventToggle("Diaper Dash", { it.diaperDash }, { e, v -> e.copy(diaperDash = v) }),
-    EventToggle("Skateability", { it.skateability }, { e, v -> e.copy(skateability = v) }),
-)
-
 @Composable
 private fun ChildEditor(
     existing: ChildDto?,
@@ -248,29 +232,12 @@ private fun ChildEditor(
             existing?.sslIdDisplay?.let { Text(it, style = SslType.caption, color = SslColors.TextTertiary) }
         }
 
-        item { Field("Full Name", fullName) { fullName = it } }
-        item { Field("Helmet Number", helmet, keyboard = KeyboardType.Number) { helmet = it } }
+        item { SkaterTextField("Full Name", fullName) { fullName = it } }
+        item { SkaterTextField("Helmet Number", helmet, keyboard = KeyboardType.Number) { helmet = it } }
         item { GenderSelector(gender) { gender = it } }
-        item { Field("Sponsor", sponsor) { sponsor = it } }
-        item { Field("Birthdate (YYYY-MM-DD)", birthdate) { birthdate = it } }
-
-        item {
-            Text("PREFERRED EVENTS", style = SslType.label, modifier = Modifier.padding(top = SslSpacing.sm))
-        }
-        // Two toggle chips per row.
-        items(EVENT_TOGGLES.chunked(2).size) { rowIndex ->
-            val pair = EVENT_TOGGLES.chunked(2)[rowIndex]
-            Row(horizontalArrangement = Arrangement.spacedBy(SslSpacing.sm)) {
-                pair.forEach { toggle ->
-                    ToggleChip(
-                        label = toggle.label,
-                        selected = toggle.get(events),
-                        modifier = Modifier.weight(1f),
-                    ) { events = toggle.set(events, !toggle.get(events)) }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        item { SkaterTextField("Sponsor", sponsor) { sponsor = it } }
+        item { SkaterTextField("Birthdate (YYYY-MM-DD)", birthdate) { birthdate = it } }
+        item { PreferredEventsEditor(events) { events = it } }
 
         if (errorMessage != null) {
             item {
@@ -348,58 +315,3 @@ private fun ChildEditor(
     }
 }
 
-@Composable
-private fun Field(
-    label: String,
-    value: String,
-    keyboard: KeyboardType = KeyboardType.Text,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboard),
-        modifier = Modifier.fillMaxWidth(),
-        colors = coachFieldColors(),
-    )
-}
-
-@Composable
-private fun GenderSelector(selected: String, onSelect: (String) -> Unit) {
-    Column {
-        Text("GENDER", style = SslType.label)
-        Spacer(Modifier.height(SslSpacing.xs))
-        Row(horizontalArrangement = Arrangement.spacedBy(SslSpacing.sm)) {
-            listOf("Male", "Female").forEach { option ->
-                ToggleChip(
-                    label = option,
-                    selected = selected.equals(option, ignoreCase = true),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    // Tap again to clear (matches iOS's "" unset state).
-                    onSelect(if (selected.equals(option, ignoreCase = true)) "" else option)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToggleChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(SslRadius.sm))
-            .background(if (selected) SslColors.Blue else SslColors.GlassFill)
-            .clickable { onClick() }
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = SslType.body,
-            color = if (selected) SslColors.TextPrimary else SslColors.TextSecondary,
-        )
-    }
-}

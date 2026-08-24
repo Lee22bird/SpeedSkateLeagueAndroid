@@ -19,6 +19,14 @@ interface SslApiService {
     @GET("/api/me")
     suspend fun me(): MeProfile
 
+    // Own-profile editor: /api/me returns more than MeProfile models, so decode the
+    // editable slice separately (mirrors iOS EditableProfileDTO + profile/update).
+    @GET("/api/me")
+    suspend fun getEditableProfile(): EditableProfileDto
+
+    @POST("/api/mobile/profile/update")
+    suspend fun updateProfile(@Body body: ProfileUpdateRequest)
+
     @GET("/api/notification-preferences")
     suspend fun getNotificationPreferences(): NotificationPreferences
 
