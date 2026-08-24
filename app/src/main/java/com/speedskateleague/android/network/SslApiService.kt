@@ -60,6 +60,19 @@ interface SslApiService {
     @GET("/api/skater-results/{profileId}")
     suspend fun getSkaterResults(@Path("profileId") profileId: String): SkaterResultsDto
 
+    // My Skaters — a parent/guardian's registered children (mirrors MySkaters.swift)
+    @GET("/api/my-children")
+    suspend fun getMyChildren(): List<ChildDto>
+
+    @POST("/api/children/add")
+    suspend fun addChild(@Body body: ChildEditRequest)
+
+    @PUT("/api/children/{id}")
+    suspend fun updateChild(@Path("id") id: String, @Body body: ChildEditRequest)
+
+    @DELETE("/api/children/{id}")
+    suspend fun deleteChild(@Path("id") id: String)
+
     @GET("/api/coach/roster")
     suspend fun getCoachRoster(): List<CoachRosterMemberDto>
 

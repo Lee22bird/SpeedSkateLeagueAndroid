@@ -93,6 +93,13 @@ fun HomeScreen(
                             onClick = { navController.navigate(SslDestination.Profile.route) },
                         )
                     }
+                    item {
+                        FocusRow(
+                            title = "My Skaters",
+                            value = "Manage children",
+                            onClick = { navController.navigate(SslDestination.MySkaters.route) },
+                        )
+                    }
                     val roles = state.profile?.roles.orEmpty().map { it.lowercase() }
                     val profileTeam = state.profile?.team
                     if (profileTeam != null) {

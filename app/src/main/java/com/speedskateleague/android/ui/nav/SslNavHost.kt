@@ -35,6 +35,7 @@ import com.speedskateleague.android.ui.tabulator.TabulatorScreen
 import com.speedskateleague.android.ui.teamhub.TeamHubScreen
 import com.speedskateleague.android.ui.meets.DiscoverMeetsScreen
 import com.speedskateleague.android.ui.meets.UpcomingMeetsScreen
+import com.speedskateleague.android.ui.myskaters.MySkatersScreen
 import com.speedskateleague.android.ui.notifications.NotificationsScreen
 import com.speedskateleague.android.ui.profile.ProfileScreen
 import com.speedskateleague.android.ui.results.RaceResultsScreen
@@ -45,6 +46,7 @@ sealed class SslDestination(val route: String, val label: String) {
     data object Home : SslDestination("home", "Home")
     data object Profile : SslDestination("profile", "Profile")
     data object Settings : SslDestination("settings", "Settings")
+    data object MySkaters : SslDestination("my_skaters", "My Skaters")
     data object Notifications : SslDestination("notifications", "Notifications")
     data object Announcements : SslDestination("announcements", "Announcements")
     data object UpcomingMeets : SslDestination("upcoming_meets", "Upcoming Meets")
@@ -143,6 +145,11 @@ fun SslNavHost(onSignOut: () -> Unit) {
             composable(SslDestination.RaceResults.route) {
                 DetailScaffold(title = SslDestination.RaceResults.label, navController = navController) {
                     RaceResultsScreen()
+                }
+            }
+            composable(SslDestination.MySkaters.route) {
+                DetailScaffold(title = SslDestination.MySkaters.label, navController = navController) {
+                    MySkatersScreen()
                 }
             }
             composable(SslDestination.CoachTools.route) {
