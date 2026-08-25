@@ -30,15 +30,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.speedskateleague.android.network.AnnouncementDto
 import com.speedskateleague.android.network.DiscussionDto
 import com.speedskateleague.android.network.DiscussionReplyDto
 import com.speedskateleague.android.network.PendingPersonDto
+import com.speedskateleague.android.network.ScheduleEventDto
 import com.speedskateleague.android.network.SslDateParser
 import com.speedskateleague.android.ui.coach.CoachAvatar
 import com.speedskateleague.android.ui.coach.coachFieldColors
+import com.speedskateleague.android.ui.common.OptionPicker
+import com.speedskateleague.android.ui.common.SkaterTextField
 import com.speedskateleague.android.ui.theme.SslBackground
 import com.speedskateleague.android.ui.theme.SslColors
 import com.speedskateleague.android.ui.theme.SslPrimaryButton
+import com.speedskateleague.android.ui.theme.SslRadius
 import com.speedskateleague.android.ui.theme.SslSpacing
 import com.speedskateleague.android.ui.theme.SslType
 import com.speedskateleague.android.ui.theme.relativeTimeLabel
@@ -48,7 +62,7 @@ import com.speedskateleague.android.ui.theme.sslGlassCard
 fun LeagueDirectorScreen(viewModel: LeagueDirectorViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Overview", "Directors Forum")
+    val tabs = listOf("Overview", "Announcements", "Schedule", "Directors Forum")
 
     SslBackground(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -71,7 +85,134 @@ fun LeagueDirectorScreen(viewModel: LeagueDirectorViewModel = viewModel()) {
 
             when (selectedTab) {
                 0 -> OverviewTab(state, viewModel)
-                1 -> DirectorsForumTab(state, viewModel)
+                1 -> LeagueAnnouncementsTab(state, viewModel)
+                2 -> LeagueScheduleTab(state, viewModel)
+                3 -> DirectorsForumTab(state, viewModel)
+            }
+        }
+    }
+}
+
+private val PRIORITY_OPTIONS = listOf("normal" to "Normal", "important" to "Important", "urgent" to "Urgent")
+
+@Composable
+private fun LeagueAnnouncementsTab(state: LeagueDirectorUiState, viewModel: LeagueDirectorViewModel) {
+    var title by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf("normal") }
+
+    LazyColumn(
+        contentPadding = PaddingValues(SslSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(SslSpacing.sm),
+    ) {
+        item {
+            Column(
+                Modifier.fillMaxWidth().sslGlassCard().padding(SslSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(SslSpacing.sm),
+            ) {
+                Text("POST LEAGUE ANNOUNCEMENT", style = SslType.label)
+                SkaterTextField("Title", title) { title = it }
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    label = { Text("Message") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = coachFieldColors(),
+                )
+                OptionPicker("PRIORITY", PRIORITY_OPTIONS, priority) { priority = it }
+                state.contentMessage?.let { Text(it, style = SslType.caption, color = SslColors.Urgent) }
+                SslPrimaryButton(text = "Post Announcement", loading = state.isSavingContent) {
+                    viewModel.postAnnouncement(title, body, priority) { ok ->
+                        if (ok) { title = ""; body = ""; priority = "normal" }
+                    }
+                }
+            }
+        }
+        if (state.announcements.isEmpty()) {
+            item { Text("No league announcements yet.", style = SslType.caption, color = SslColors.TextSecondary) }
+        } else {
+            items(state.announcements) { a -> LeagueAnnouncementRow(a) { a.id?.let(viewModel::deleteAnnouncement) } }
+        }
+    }
+}
+
+@Composable
+private fun LeagueAnnouncementRow(a: AnnouncementDto, onDelete: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().sslGlassCard().padding(SslSpacing.md),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(a.title ?: "Announcement", style = SslType.body)
+            (a.body ?: a.message)?.takeUnless { it.isBlank() }?.let {
+                Text(it, style = SslType.caption, color = SslColors.TextSecondary)
+            }
+            a.priority?.takeUnless { it.equals("normal", true) || it.isBlank() }?.let {
+                Text(it.uppercase(), style = SslType.label, color = SslColors.Orange)
+            }
+        }
+        if (a.id != null) {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Close, contentDescription = "Delete", tint = SslColors.TextTertiary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeagueScheduleTab(state: LeagueDirectorUiState, viewModel: LeagueDirectorViewModel) {
+    var title by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var venue by remember { mutableStateOf("") }
+    var ssmUrl by remember { mutableStateOf("") }
+
+    LazyColumn(
+        contentPadding = PaddingValues(SslSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(SslSpacing.sm),
+    ) {
+        item {
+            Column(
+                Modifier.fillMaxWidth().sslGlassCard().padding(SslSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(SslSpacing.sm),
+            ) {
+                Text("ADD SCHEDULE EVENT", style = SslType.label)
+                SkaterTextField("Title", title) { title = it }
+                SkaterTextField("Date (YYYY-MM-DD)", date, keyboard = KeyboardType.Number) { date = it }
+                SkaterTextField("Location", location) { location = it }
+                SkaterTextField("Venue", venue) { venue = it }
+                SkaterTextField("SSM URL (optional)", ssmUrl, keyboard = KeyboardType.Uri) { ssmUrl = it }
+                state.contentMessage?.let { Text(it, style = SslType.caption, color = SslColors.Urgent) }
+                SslPrimaryButton(text = "Add Event", loading = state.isSavingContent) {
+                    viewModel.addScheduleEvent(title, date, location, venue, ssmUrl) { ok ->
+                        if (ok) { title = ""; date = ""; location = ""; venue = ""; ssmUrl = "" }
+                    }
+                }
+            }
+        }
+        if (state.schedule.isEmpty()) {
+            item { Text("No events scheduled.", style = SslType.caption, color = SslColors.TextSecondary) }
+        } else {
+            items(state.schedule) { e -> LeagueScheduleRow(e) { e.id?.let(viewModel::deleteScheduleEvent) } }
+        }
+    }
+}
+
+@Composable
+private fun LeagueScheduleRow(e: ScheduleEventDto, onDelete: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().sslGlassCard().padding(SslSpacing.md),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(e.title ?: "Event", style = SslType.body)
+            val meta = listOfNotNull(e.eventDate, e.location, e.venue).filter { it.isNotBlank() }.joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, style = SslType.caption, color = SslColors.TextSecondary)
+        }
+        if (e.id != null) {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Close, contentDescription = "Delete", tint = SslColors.TextTertiary)
             }
         }
     }

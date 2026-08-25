@@ -63,10 +63,28 @@ sealed class SslDestination(val route: String, val label: String) {
 
 private val tabs = listOf(SslDestination.Home, SslDestination.Profile, SslDestination.Settings)
 
-/** Android equivalent of LoggedInShell's tab/side-menu routing in ContentView.swift. */
+/** Which destination a tapped notification should open. */
+private fun destinationForNotification(route: com.speedskateleague.android.push.PendingNotificationRoute): String =
+    when (route.kind) {
+        com.speedskateleague.android.push.SslNotificationKind.ANNOUNCEMENT -> SslDestination.Announcements.route
+        com.speedskateleague.android.push.SslNotificationKind.MEET -> SslDestination.UpcomingMeets.route
+        com.speedskateleague.android.push.SslNotificationKind.PROFILE -> SslDestination.Profile.route
+        com.speedskateleague.android.push.SslNotificationKind.RESULTS -> SslDestination.RaceResults.route
+        com.speedskateleague.android.push.SslNotificationKind.UNKNOWN -> SslDestination.Notifications.route
+    }
+
+/** Android equivalent of LoggedInShell's tab/side-menu routing in ContentView.swift.
+ *  [routeTrigger] increments whenever a notification tap delivers a new intent, so the
+ *  pending deep-link route is consumed on cold launch and on warm taps alike. */
 @Composable
-fun SslNavHost(onSignOut: () -> Unit) {
+fun SslNavHost(routeTrigger: Int = 0, onSignOut: () -> Unit) {
     val navController = rememberNavController()
+
+    androidx.compose.runtime.LaunchedEffect(routeTrigger) {
+        com.speedskateleague.android.push.PendingNotificationRouteStore.consume()?.let { route ->
+            runCatching { navController.navigate(destinationForNotification(route)) }
+        }
+    }
 
     Scaffold(
         containerColor = SslColors.Navy,

@@ -121,6 +121,16 @@ interface SslApiService {
     @GET("/api/director/league-stats")
     suspend fun getLeagueStats(@Query("league") league: String? = null): LeagueStatsDto
 
+    // League announcements (league director posts league-wide news)
+    @GET("/api/league-announcements")
+    suspend fun getLeagueAnnouncements(): List<AnnouncementDto>
+
+    @POST("/api/league-announcements")
+    suspend fun postLeagueAnnouncement(@Body body: PostLeagueAnnouncementRequest): AnnouncementDto
+
+    @DELETE("/api/league-announcements/{id}")
+    suspend fun deleteLeagueAnnouncement(@Path("id") id: String)
+
     // Tabulator: logged-in official's own upcoming meet assignments
     @GET("/api/tabulator/assignments")
     suspend fun getTabulatorAssignments(): TabulatorAssignmentsResponse

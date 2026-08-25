@@ -39,3 +39,12 @@ data class LeagueStatsDto(
     val skaters: Int = 0,
     val coaches: Int = 0,
 )
+
+/** POST /api/league-announcements body (league director posting league news). */
+@Serializable
+data class PostLeagueAnnouncementRequest(
+    val league: String,
+    val title: String,
+    val body: String,
+    val priority: String = "normal",
+)

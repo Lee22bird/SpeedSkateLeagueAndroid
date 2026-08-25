@@ -30,19 +30,21 @@ class SslFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        PendingNotificationRouteStore.capture(message.data)
-
         val title = message.notification?.title ?: message.data["title"] ?: "Speed Skate League"
         val body = message.notification?.body ?: message.data["body"] ?: ""
-        showNotification(title, body)
+        // Carry the routing payload on the tap intent so tapping deep-links to the
+        // right screen (background notification taps get the data as launch-intent
+        // extras from FCM automatically; foreground-posted ones need it attached here).
+        showNotification(title, body, message.data)
     }
 
-    private fun showNotification(title: String, body: String) {
+    private fun showNotification(title: String, body: String, data: Map<String, String>) {
         ensureSslNotificationChannel(this)
         val manager = getSystemService(NotificationManager::class.java)
 
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            data.forEach { (key, value) -> putExtra(key, value) }
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
